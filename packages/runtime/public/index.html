@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pegasus Engine · Playtest</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0b0a10;
+        overflow: hidden;
+      }
+      #jogo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+      }
+      #jogo canvas {
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="jogo"></div>
+    <!-- Script clássico (não módulo): funciona dentro do iframe com sandbox sem precisar de CORS. -->
+    <script src="./pegasus-runtime.iife.js"></script>
+  </body>
+</html>

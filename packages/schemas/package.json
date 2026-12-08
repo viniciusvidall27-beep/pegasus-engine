@@ -1,0 +1,13 @@
+{
+  "name": "@pegasus/schemas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tipos e schemas (Zod) compartilhados entre editor, servidor e runtime.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "zod": "^4.3.5"
+  }
+}

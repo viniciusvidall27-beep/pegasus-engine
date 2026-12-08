@@ -1,0 +1,20 @@
+{
+  "name": "@pegasus/servidor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Servidor local: salva e abre projetos no disco, valida e serve o editor e o playtest.",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/servidor.cjs --log-level=warning && node ../../scripts/copiar-publico.mjs"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@pegasus/schemas": "*",
+    "fastify": "^5.12.8"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15"
+  }
+}

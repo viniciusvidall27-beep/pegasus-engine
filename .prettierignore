@@ -1,0 +1,6 @@
+dist
+node_modules
+saida
+package-lock.json
+LICENSE.md
+*.tsbuildinfo

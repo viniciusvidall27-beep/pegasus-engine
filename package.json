@@ -1,0 +1,47 @@
+{
+  "name": "pegasus-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Engine 2D orientada a dados para jogos em pixel art 16x16 (RPG top-down).",
+  "author": "Vinicius Duda Vidal",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/schemas",
+    "packages/runtime",
+    "apps/servidor",
+    "apps/editor"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @pegasus/runtime && concurrently -n servidor,editor -c blue,magenta \"npm run dev -w @pegasus/servidor\" \"npm run dev -w @pegasus/editor\"",
+    "build": "npm run build -w @pegasus/runtime && npm run build -w @pegasus/editor && npm run build -w @pegasus/servidor",
+    "iniciar": "npm run build && node apps/servidor/dist/servidor.cjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verificar": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "gerar:exe": "npm run build && node scripts/gerar-exe.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.10.0",
+    "@yao-pkg/pkg": "^6.26.3",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "^8.1.4"
+  }
+}

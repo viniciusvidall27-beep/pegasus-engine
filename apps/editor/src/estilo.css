@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+/* Cores do editor, inspiradas no tema escuro do VS Code. */
+@theme {
+  --color-atividades: #2c2c32;
+  --color-lateral: #232328;
+  --color-editor: #1b1b1f;
+  --color-aba: #26262b;
+  --color-borda: #34343b;
+  --color-texto: #d6d6dc;
+  --color-texto-fraco: #8d8d99;
+  --color-destaque: #5a8dd6;
+  --color-status: #3a4466;
+  --color-erro: #f0646c;
+  --color-aviso: #feae34;
+  --color-sucesso: #63c74d;
+  --font-mono: 'Cascadia Code', Consolas, 'Courier New', monospace;
+}
+
+html,
+body,
+#raiz {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-editor);
+  color: var(--color-texto);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+/* Barras de rolagem discretas, como no VS Code. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #45454d;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

@@ -1,0 +1,17 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/schemas"
+    },
+    {
+      "path": "packages/runtime"
+    },
+    {
+      "path": "apps/servidor"
+    },
+    {
+      "path": "apps/editor"
+    }
+  ]
+}

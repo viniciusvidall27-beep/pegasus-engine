@@ -1,0 +1,20 @@
+{
+  "name": "@pegasus/runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runtime top-down em Phaser: lê os JSON do projeto e roda o jogo.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@pegasus/schemas": "*",
+    "phaser": "^4.2.1"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0"
+  }
+}
