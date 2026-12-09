@@ -30,6 +30,14 @@ interface ParamsMapa extends ParamsProjeto {
 interface ParamsSnapshot extends ParamsProjeto {
   snapshot: string;
 }
+interface ParamsAsset extends ParamsProjeto {
+  asset: string;
+}
+interface CorpoAsset {
+  asset?: unknown;
+  /** A imagem PNG transformada em texto (base64), para caber dentro do JSON. */
+  pngBase64?: unknown;
+}
 
 /**
  * Monta o servidor HTTP com a API de projetos e os arquivos estáticos.
@@ -89,6 +97,32 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     },
   );
 
+  // ------------------------------------------------- Assets (versão 0.2)
+
+  app.get<{ Params: ParamsProjeto }>('/api/projetos/:id/assets', async (req) =>
+    armazenamento.listarAssets(req.params.id),
+  );
+
+  app.put<{ Params: ParamsAsset; Body: CorpoAsset }>(
+    '/api/projetos/:id/assets/:asset',
+    async (req, res) => {
+      const png = decodificarBase64(req.body?.pngBase64);
+      await armazenamento.salvarAsset(req.params.id, req.params.asset, req.body?.asset, png);
+      return res.code(204).send();
+    },
+  );
+
+  app.get<{ Params: ParamsAsset }>('/api/projetos/:id/assets/:asset/png', async (req, res) => {
+    const png = await armazenamento.lerPngAsset(req.params.id, req.params.asset);
+    // no-store: o navegador não guarda cópia, então a imagem nova aparece logo depois de salvar.
+    return res.type('image/png').header('cache-control', 'no-store').send(Buffer.from(png));
+  });
+
+  app.delete<{ Params: ParamsAsset }>('/api/projetos/:id/assets/:asset', async (req, res) => {
+    await armazenamento.apagarAsset(req.params.id, req.params.asset);
+    return res.code(204).send();
+  });
+
   // ------------------------------------------------- Arquivos estáticos
 
   if (opcoes.pastaPlaytest) {
@@ -129,6 +163,24 @@ async function protegerRequisicao(req: FastifyRequest, res: FastifyReply): Promi
   if (altera && req.url.startsWith('/api/') && req.headers[CABECALHO_PEGASUS] !== '1') {
     await res.code(403).send({ mensagem: 'Requisição sem o cabeçalho do editor' });
   }
+}
+
+/**
+ * Converte o texto base64 de volta para os bytes da imagem.
+ * Se o texto estiver faltando ou não for base64, devolve um erro claro.
+ */
+function decodificarBase64(texto: unknown): Uint8Array {
+  if (typeof texto !== 'string' || texto.length === 0) {
+    throw new ErroDadosInvalidos('Imagem faltando', [
+      { campo: 'pngBase64', mensagem: 'Envie a imagem PNG em base64 no campo "pngBase64"' },
+    ]);
+  }
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(texto)) {
+    throw new ErroDadosInvalidos('Imagem inválida', [
+      { campo: 'pngBase64', mensagem: 'O campo "pngBase64" não está em base64' },
+    ]);
+  }
+  return new Uint8Array(Buffer.from(texto, 'base64'));
 }
 
 function tratarErro(erro: Error, req: FastifyRequest, res: FastifyReply): FastifyReply {
