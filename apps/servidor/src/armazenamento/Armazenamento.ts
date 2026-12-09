@@ -1,4 +1,10 @@
-import type { ErroValidacao, InfoSnapshot, ProjetoCompleto, ResumoProjeto } from '@pegasus/schemas';
+import type {
+  CatalogoAssets,
+  ErroValidacao,
+  InfoSnapshot,
+  ProjetoCompleto,
+  ResumoProjeto,
+} from '@pegasus/schemas';
 
 /**
  * Contrato do armazenamento de projetos.
@@ -13,6 +19,12 @@ export interface Armazenamento {
   salvarMapa(idProjeto: string, idMapa: string, mapa: unknown): Promise<void>;
   listarSnapshots(idProjeto: string): Promise<InfoSnapshot[]>;
   restaurarSnapshot(idProjeto: string, idSnapshot: string): Promise<void>;
+
+  // Assets (versão 0.2)
+  listarAssets(idProjeto: string): Promise<CatalogoAssets>;
+  salvarAsset(idProjeto: string, idAsset: string, asset: unknown, png: Uint8Array): Promise<void>;
+  lerPngAsset(idProjeto: string, idAsset: string): Promise<Uint8Array>;
+  apagarAsset(idProjeto: string, idAsset: string): Promise<void>;
 }
 
 /** Tipos de erro que o servidor transforma em respostas HTTP. */

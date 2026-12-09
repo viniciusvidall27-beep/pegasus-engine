@@ -1,6 +1,10 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
+  assetSchema,
+  caminhoPngAsset,
+  catalogoAssetsSchema,
+  criarCatalogoVazio,
   criarProjetoInicial,
   formatarJson,
   gerarId,
@@ -8,6 +12,7 @@ import {
   mapaSchema,
   projetoSchema,
   validar,
+  type CatalogoAssets,
   type InfoSnapshot,
   type Projeto,
   type ProjetoCompleto,
@@ -19,10 +24,12 @@ import {
   ErroNaoEncontrado,
   type Armazenamento,
 } from './Armazenamento.js';
+import { lerDimensoesPng, TAMANHO_MAXIMO_PNG } from '../png.js';
 
 const ARQUIVO_PROJETO = 'project.json';
 const PASTA_MAPAS = 'mapas';
 const PASTA_SNAPSHOTS = 'snapshots';
+const ARQUIVO_CATALOGO = 'assets/catalogo.json';
 /** Quantos snapshots manter por projeto. Os mais antigos são apagados. */
 export const LIMITE_SNAPSHOTS = 50;
 const FORMATO_ID_SNAPSHOT = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z(-\d+)?$/;
@@ -32,6 +39,8 @@ const FORMATO_ID_SNAPSHOT = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z(-\d+)?$
  *
  *   <raiz>/<id-do-projeto>/project.json
  *   <raiz>/<id-do-projeto>/mapas/<id-do-mapa>.json
+ *   <raiz>/<id-do-projeto>/assets/catalogo.json
+ *   <raiz>/<id-do-projeto>/assets/sprites/<id-do-asset>.png
  *   <raiz>/<id-do-projeto>/snapshots/<data-hora>/...
  */
 export class ArmazenamentoDisco implements Armazenamento {
@@ -177,6 +186,100 @@ export class ArmazenamentoDisco implements Armazenamento {
   }
 
   // ---------------------------------------------------------------------------
+  // Assets (versão 0.2)
+
+  async listarAssets(idProjeto: string): Promise<CatalogoAssets> {
+    await this.garantirQueExiste(idProjeto);
+    return this.lerCatalogo(idProjeto);
+  }
+
+  async salvarAsset(
+    idProjeto: string,
+    idAsset: string,
+    asset: unknown,
+    png: Uint8Array,
+  ): Promise<void> {
+    await this.garantirQueExiste(idProjeto);
+    if (!idSchema.safeParse(idAsset).success) {
+      throw new ErroNaoEncontrado(`Asset "${idAsset}" inválido`);
+    }
+
+    // 1. A ficha do asset segue as regras?
+    const resultado = validar(assetSchema, asset);
+    if (!resultado.ok) {
+      throw new ErroDadosInvalidos(`O asset "${idAsset}" tem problemas`, resultado.erros);
+    }
+    const dados = resultado.dados;
+    if (dados.id !== idAsset) {
+      throw new ErroDadosInvalidos(`O asset "${idAsset}" tem problemas`, [
+        { campo: 'id', mensagem: `O id precisa ser "${idAsset}", igual ao endereço usado` },
+      ]);
+    }
+
+    // 2. O arquivo é mesmo um PNG, com o tamanho que a ficha diz?
+    conferirPng(png, dados.frame.largura * dados.quantidadeFrames, dados.frame.altura);
+
+    // 3. Guarda a versão antiga (se existir) e grava a nova.
+    const relativoPng = caminhoPngAsset(idAsset);
+    await this.criarSnapshot(idProjeto, [ARQUIVO_CATALOGO, relativoPng]);
+
+    const pasta = this.pastaProjeto(idProjeto);
+    await fs.mkdir(path.join(pasta, path.dirname(relativoPng)), { recursive: true });
+    await escreverBinario(path.join(pasta, relativoPng), png);
+
+    const catalogo = await this.lerCatalogo(idProjeto);
+    const posicao = catalogo.assets.findIndex((a) => a.id === idAsset);
+    if (posicao >= 0) {
+      catalogo.assets[posicao] = dados; // já existia: substitui
+    } else {
+      catalogo.assets.push(dados); // novo: adiciona no fim
+    }
+    await escreverJson(path.join(pasta, ARQUIVO_CATALOGO), catalogo);
+  }
+
+  async lerPngAsset(idProjeto: string, idAsset: string): Promise<Uint8Array> {
+    await this.garantirQueExiste(idProjeto);
+    if (!idSchema.safeParse(idAsset).success) {
+      throw new ErroNaoEncontrado(`Asset "${idAsset}" não encontrado`);
+    }
+    try {
+      return await fs.readFile(path.join(this.pastaProjeto(idProjeto), caminhoPngAsset(idAsset)));
+    } catch {
+      throw new ErroNaoEncontrado(`Asset "${idAsset}" não encontrado`);
+    }
+  }
+
+  async apagarAsset(idProjeto: string, idAsset: string): Promise<void> {
+    await this.garantirQueExiste(idProjeto);
+    const catalogo = await this.lerCatalogo(idProjeto);
+    const restantes = catalogo.assets.filter((a) => a.id !== idAsset);
+    if (restantes.length === catalogo.assets.length) {
+      throw new ErroNaoEncontrado(`Asset "${idAsset}" não encontrado`);
+    }
+
+    // O snapshot guarda o PNG e o catálogo antes de apagar: dá para desfazer.
+    const relativoPng = caminhoPngAsset(idAsset);
+    await this.criarSnapshot(idProjeto, [ARQUIVO_CATALOGO, relativoPng]);
+
+    const pasta = this.pastaProjeto(idProjeto);
+    await escreverJson(path.join(pasta, ARQUIVO_CATALOGO), { ...catalogo, assets: restantes });
+    await fs.rm(path.join(pasta, relativoPng), { force: true });
+  }
+
+  /** Lê o catálogo. Se o arquivo ainda não existe, o projeto simplesmente não tem assets. */
+  private async lerCatalogo(idProjeto: string): Promise<CatalogoAssets> {
+    const caminho = path.join(this.pastaProjeto(idProjeto), ARQUIVO_CATALOGO);
+    if (!(await existe(caminho))) return criarCatalogoVazio();
+
+    const bruto = await lerJson(caminho, ARQUIVO_CATALOGO);
+    const resultado = validar(catalogoAssetsSchema, bruto);
+    if (!resultado.ok) {
+      throw new ErroDadosInvalidos(`${ARQUIVO_CATALOGO} tem problemas`, resultado.erros);
+    }
+    return resultado.dados;
+  }
+
+  // ---------------------------------------------------------------------------
 
   /**
    * Caminho da pasta de um projeto. Valida o id para impedir acesso fora da raiz
@@ -290,6 +393,36 @@ async function escreverJson(caminho: string, dados: unknown): Promise<void> {
   const temporario = `${caminho}.tmp`;
   await fs.writeFile(temporario, formatarJson(dados), 'utf8');
   await fs.rename(temporario, caminho);
+}
+
+/** Mesma ideia do escreverJson, mas para arquivos binários (como imagens PNG). */
+async function escreverBinario(caminho: string, bytes: Uint8Array): Promise<void> {
+  const temporario = `${caminho}.tmp`;
+  await fs.writeFile(temporario, bytes);
+  await fs.rename(temporario, caminho);
+}
+
+/** Confere se os bytes são um PNG com a largura e a altura esperadas. */
+function conferirPng(png: Uint8Array, larguraEsperada: number, alturaEsperada: number): void {
+  if (png.length > TAMANHO_MAXIMO_PNG) {
+    throw new ErroDadosInvalidos('Imagem grande demais', [
+      { campo: 'png', mensagem: 'O PNG pode ter no máximo 1 MB' },
+    ]);
+  }
+  const dimensoes = lerDimensoesPng(png);
+  if (!dimensoes) {
+    throw new ErroDadosInvalidos('Imagem inválida', [
+      { campo: 'png', mensagem: 'O arquivo enviado não é um PNG' },
+    ]);
+  }
+  if (dimensoes.largura !== larguraEsperada || dimensoes.altura !== alturaEsperada) {
+    throw new ErroDadosInvalidos('Imagem com tamanho errado', [
+      {
+        campo: 'png',
+        mensagem: `O PNG tem ${dimensoes.largura}x${dimensoes.altura}, mas a ficha pede ${larguraEsperada}x${alturaEsperada} (largura do frame × quantidade de frames, altura do frame)`,
+      },
+    ]);
+  }
 }
 
 async function listarArquivos(pasta: string, prefixo = ''): Promise<string[]> {
