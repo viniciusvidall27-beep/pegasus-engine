@@ -43,5 +43,8 @@
   },
   "overrides": {
     "tar": "^8.1.4"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }

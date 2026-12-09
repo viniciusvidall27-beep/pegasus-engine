@@ -6,3 +6,4 @@ export * from './playtest.js';
 export * from './tilesetProvisorio.js';
 export * from './modelos.js';
 export * from './formatar.js';
+export * from './asset.js';
