@@ -1,4 +1,10 @@
-import type { ErroValidacao, InfoSnapshot, ProjetoCompleto, ResumoProjeto } from '@pegasus/schemas';
+import type {
+  CatalogoAssets,
+  ErroValidacao,
+  InfoSnapshot,
+  ProjetoCompleto,
+  ResumoProjeto,
+} from '@pegasus/schemas';
 
 /** Erro devolvido pelo servidor, com a lista de campos inválidos quando houver. */
 export class ErroApi extends Error {
@@ -52,4 +58,15 @@ export const api = {
   listarSnapshots: (id: string) => chamar<InfoSnapshot[]>('GET', `${projeto(id)}/snapshots`),
   restaurarSnapshot: (id: string, idSnapshot: string) =>
     chamar<void>('POST', `${projeto(id)}/snapshots/${encodeURIComponent(idSnapshot)}/restaurar`),
+
+  // Assets (versão 0.2)
+  listarAssets: (id: string) => chamar<CatalogoAssets>('GET', `${projeto(id)}/assets`),
+  apagarAsset: (id: string, idAsset: string) =>
+    chamar<void>('DELETE', `${projeto(id)}/assets/${encodeURIComponent(idAsset)}`),
+  /**
+   * Endereço da imagem PNG de um asset, para usar num <img>.
+   * O "?v=" muda a cada recarga e obriga o navegador a buscar a versão nova da imagem.
+   */
+  urlPngAsset: (id: string, idAsset: string, versao: number) =>
+    `${projeto(id)}/assets/${encodeURIComponent(idAsset)}/png?v=${versao}`,
 };

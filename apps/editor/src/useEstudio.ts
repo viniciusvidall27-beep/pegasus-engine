@@ -77,6 +77,7 @@ export function useEstudio() {
     [registrar],
   );
 
+  const registrarInfo = useCallback((texto: string) => registrar('info', texto), [registrar]);
   const atualizarListaProjetos = useCallback(async () => {
     try {
       setProjetos(await api.listarProjetos());
@@ -290,6 +291,8 @@ export function useEstudio() {
     versaoPlaytest,
     snapshots,
     logDoPlaytest,
+    registrarErro,
+    registrarInfo,
     abrirProjeto,
     criarProjeto,
     recarregarProjeto,
